@@ -1,0 +1,314 @@
+<title>回答ページの名前</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!--
+  ask-me-in-html template
+  回ごとに書き換えるのは 2 か所だけ:
+    1. <script type="application/json" id="round"> のデータ
+    2. FIGURES と /FIGURES のコメントの間の図（id="fig-..." を付け、質問の see から指す）
+  <title> は題材の名前（2〜4 語）に変える。
+-->
+<style>
+/* Layout: 1 column; figures as CSS grid flows; answer panel sticky at the bottom.
+   Color by meaning: a = blue, b = orange, decided/recommended = green, problem = red. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1d2330; --muted: #5d6677; --line: #d5dae3;
+  --a: #2f63c9; --a-bg: #e6eefc;
+  --b: #c2621b; --b-bg: #fcefe3;
+  --ok: #1f8a5b; --ok-bg: #e2f4ea;
+  --warn: #a3402f; --warn-bg: #fbe9e6;
+  --accent: #3b4a6b;
+  --font-body: "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --surface: #1b2029; --fg: #e5e8ee; --muted: #9aa3b4; --line: #333a47;
+  --a: #7ea4f0; --a-bg: #1d2a44; --b: #f0a46a; --b-bg: #3a2717;
+  --ok: #5fcf98; --ok-bg: #16352a; --warn: #f08b78; --warn-bg: #3d1f1a; --accent: #b6c2dc;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --surface: #1b2029; --fg: #e5e8ee; --muted: #9aa3b4; --line: #333a47;
+  --a: #7ea4f0; --a-bg: #1d2a44; --b: #f0a46a; --b-bg: #3a2717;
+  --ok: #5fcf98; --ok-bg: #16352a; --warn: #f08b78; --warn-bg: #3d1f1a; --accent: #b6c2dc;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.7; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 32px 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.2rem; margin: 0; text-wrap: balance; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: .85em; }
+section { display: grid; gap: 14px; min-width: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
+.lead, .note { color: var(--muted); }
+.note { font-size: .84rem; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 500; white-space: nowrap; }
+.chip.a { background: var(--a-bg); color: var(--a); }
+.chip.b { background: var(--b-bg); color: var(--b); }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.neutral { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+
+/* figure kit: flow (columns joined by arrows), node, cmp (side-by-side options), tbl (column list) */
+.flow { display: grid; grid-template-columns: 1fr 36px 1fr 36px 1fr; align-items: center; gap: 8px 0; }
+.flow.two { grid-template-columns: 1fr 36px 1fr; }
+.flow .col { display: grid; gap: 10px; min-width: 0; }
+.colhead { font-size: .75rem; color: var(--muted); font-family: var(--font-mono); }
+.arrow { text-align: center; color: var(--muted); font-size: 1.2rem; }
+.node { background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: .85rem; line-height: 1.5; }
+.node b { display: block; font-size: .9rem; }
+.node small { display: block; color: var(--muted); }
+.node.a { border-color: var(--a); } .node.a b { color: var(--a); }
+.node.b { border-color: var(--b); } .node.b b { color: var(--b); }
+.node.ok { border-color: var(--ok); background: var(--ok-bg); } .node.ok b { color: var(--ok); }
+.node.new { border-style: dashed; }
+.node.dim { opacity: .55; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cmp > * { min-width: 0; }
+.tbl { border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; font-size: .8rem; background: var(--surface); }
+.tbl .th { padding: 6px 10px; font-family: var(--font-mono); font-weight: 500; border-bottom: 1px solid var(--line); }
+.tbl.a { border-color: var(--a); } .tbl.a .th { background: var(--a-bg); color: var(--a); }
+.tbl.b { border-color: var(--b); } .tbl.b .th { background: var(--b-bg); color: var(--b); }
+.tbl ul { list-style: none; margin: 0; padding: 6px 10px; display: grid; gap: 2px; font-family: var(--font-mono); }
+.tbl li.bad { color: var(--warn); }
+.tbl li.key { font-weight: 500; }
+.src { font-size: .78rem; color: var(--muted); }
+.src::before { content: "出典: "; }
+
+/* settled list */
+.settled ul { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; font-size: .88rem; }
+
+/* questions */
+.qs { display: grid; gap: 12px; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+.q.fog { border-style: dashed; }
+.q header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.q .n { font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
+.q .see { font-size: .78rem; color: var(--muted); }
+.q .see a { color: inherit; }
+.opts { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.opts legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.opt { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: .88rem; line-height: 1.55; }
+.opt:hover { border-color: var(--accent); }
+.opt:has(input:checked) { border-color: var(--ok); background: var(--ok-bg); }
+.opt input { margin-top: 4px; accent-color: var(--ok); }
+.opt .tag { font-size: .7rem; font-weight: 700; color: var(--ok); margin-left: 6px; }
+.memo, #answer-text { font: inherit; font-size: .85rem; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); resize: vertical; }
+#answer-text { font-family: var(--font-mono); font-size: .8rem; line-height: 1.6; min-height: 10em; }
+.memo:focus-visible, #answer-text:focus-visible, .opt:focus-within { outline: 2px solid var(--a); outline-offset: 1px; }
+.btn { font: inherit; font-size: .85rem; font-weight: 500; padding: 6px 18px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+#answer-panel { position: sticky; bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -6px 20px rgba(0,0,0,.08); }
+
+@media (max-width: 720px) {
+  .flow, .flow.two { grid-template-columns: 1fr; }
+  .flow .arrow { transform: rotate(90deg); height: 24px; }
+  .cmp { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<!-- ===== 1. この回のデータ（回ごとに書き換える） ===== -->
+<script type="application/json" id="round">
+{
+  "id": "sample-cache",
+  "header": "#12 キャッシュの置き場",
+  "round": 1,
+  "title": "検索結果のキャッシュをどこに置くか",
+  "restatement": "今回決めるのは、検索 API の結果をどこにキャッシュし、いつ消すかです。キャッシュを入れること自体は前の回で決まっています。",
+  "settled": [],
+  "questions": [
+    {
+      "id": "Q1",
+      "title": "キャッシュの置き場",
+      "why": "置き場で、複数のサーバーが同じ結果を共有できるかが決まります。",
+      "see": { "fig": "fig-place", "label": "図 1" },
+      "options": [
+        { "id": "a", "label": "Redis に置き、全サーバーで共有する", "rec": true },
+        { "id": "b", "label": "各サーバーのメモリに置く" }
+      ]
+    },
+    {
+      "id": "Q2",
+      "title": "消し方",
+      "options": [
+        { "id": "a", "label": "TTL 10 分で自然に消す", "rec": true },
+        { "id": "b", "label": "元データの更新時に明示的に消す" }
+      ]
+    },
+    {
+      "id": "Q3",
+      "title": "キャッシュの命中率を測るか",
+      "chip": "霧へ（推奨）",
+      "options": [
+        { "id": "a", "label": "今回は測らない。運用を始めてから決める", "rec": true },
+        { "id": "b", "label": "最初から測る" }
+      ]
+    }
+  ]
+}
+</script>
+
+<div class="wrap">
+
+<header style="display:grid;gap:10px">
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1 id="page-title"></h1>
+  <p class="lead" id="restatement"></p>
+</header>
+
+<section class="settled" id="settled" hidden>
+  <div class="panel" style="gap:8px">
+    <h3>前の回までに決まったこと</h3>
+    <ul id="settled-list"></ul>
+  </div>
+</section>
+
+<!-- ===== 2. 図（回ごとに書き換える。id="fig-..." を付け、質問の see から指す） ===== -->
+<!-- FIGURES -->
+<section id="fig-place">
+  <div class="eyebrow">図 1 · Q1</div>
+  <h2>共有するか、サーバーごとに持つか</h2>
+  <div class="cmp">
+    <div class="panel">
+      <span class="chip ok">(a) Redis で共有</span>
+      <div class="flow two">
+        <div class="col"><div class="node"><b>API サーバー × 3</b></div></div>
+        <div class="arrow">→</div>
+        <div class="col"><div class="node a new"><b>Redis</b><small>1 つの結果を全サーバーで使う</small></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <span class="chip neutral">(b) サーバーごと</span>
+      <div class="flow two">
+        <div class="col"><div class="node"><b>API サーバー × 3</b></div></div>
+        <div class="arrow">→</div>
+        <div class="col"><div class="node b"><b>各自のメモリ</b><small>同じ検索を 3 回計算することがある</small></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="src">サンプル。実際のページではファイルパスや ADR を書く</p>
+</section>
+<!-- /FIGURES -->
+
+<section>
+  <div class="eyebrow" id="q-eyebrow"></div>
+  <h2>選んでコピーし、チャットに貼ってください</h2>
+  <p class="lead">推奨案が選ばれた状態で開きます。変えたい問いだけ選び直し、理由や条件はメモに書いてください。</p>
+  <div class="qs" id="qs"></div>
+  <div class="panel" id="answer-panel">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+      <h3>回答の文面</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn ghost" id="reset-btn">推奨案に戻す</button>
+        <button type="button" class="btn" id="copy-btn">コピー</button>
+      </div>
+    </div>
+    <textarea id="answer-text" rows="8" readonly aria-label="回答の文面"></textarea>
+    <p class="note" id="copy-status" aria-live="polite"></p>
+  </div>
+</section>
+
+</div>
+
+<!-- ===== 3. 描画と回答文の生成（書き換えない） ===== -->
+<script>
+(function () {
+  const R = JSON.parse(document.getElementById("round").textContent);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const recOf = q => (q.options.find(o => o.rec) || q.options[0]).id;
+
+  $("eyebrow").textContent = R.header + " · " + R.round + " 回目";
+  $("page-title").textContent = R.title;
+  $("restatement").textContent = R.restatement || "";
+  $("q-eyebrow").textContent = R.round + " 回目の質問 · " + R.questions.length + " 問";
+  if (R.settled && R.settled.length) {
+    $("settled").hidden = false;
+    R.settled.forEach(s => $("settled-list").appendChild(el("li", null, s)));
+  }
+
+  const box = $("qs");
+  R.questions.forEach(q => {
+    const art = el("article", "q" + (q.chip ? " fog" : ""));
+    const head = el("header");
+    head.append(el("span", "n", q.id), el("h3", null, q.title));
+    if (q.chip) head.append(el("span", "chip neutral", q.chip));
+    if (q.see) {
+      const s = el("span", "see", "→ ");
+      const a = el("a", null, q.see.label); a.href = "#" + q.see.fig;
+      s.append(a); head.append(s);
+    }
+    art.append(head);
+    if (q.note) art.append(el("p", "note", q.note));
+    if (q.why) art.append(el("p", "note", "なぜ聞くか: " + q.why));
+    const fs = el("fieldset", "opts");
+    fs.append(el("legend", null, q.id + " の回答"));
+    q.options.concat([{ id: "x", label: "その他（メモに書く）" }]).forEach(o => {
+      const lab = el("label", "opt");
+      const inp = el("input"); inp.type = "radio"; inp.name = q.id; inp.value = o.id; inp.id = q.id + "-" + o.id;
+      lab.htmlFor = inp.id;
+      const span = el("span", null, (o.id === "x" ? "" : o.id + ") ") + o.label);
+      if (o.rec) span.append(el("span", "tag", "推奨"));
+      lab.append(inp, span); fs.append(lab);
+    });
+    art.append(fs);
+    const memo = el("input", "memo"); memo.type = "text"; memo.id = q.id + "-memo";
+    memo.placeholder = "メモ（任意）: 理由・条件・別案・前提の訂正";
+    art.append(memo);
+    box.append(art);
+  });
+
+  const KEY = "ask-me-in-html:" + R.id + ":" + R.round;
+  function read() {
+    return R.questions.map(q => {
+      const sel = document.querySelector('input[name="' + q.id + '"]:checked');
+      return { id: q.id, sel: sel ? sel.value : recOf(q), memo: $(q.id + "-memo").value.trim() };
+    });
+  }
+  function apply(st) {
+    R.questions.forEach((q, i) => {
+      const s = (st && st[i] && st[i].id === q.id) ? st[i] : {};
+      const target = document.querySelector('input[name="' + q.id + '"][value="' + (s.sel || recOf(q)) + '"]')
+        || document.querySelector('input[name="' + q.id + '"][value="' + recOf(q) + '"]');
+      target.checked = true;
+      $(q.id + "-memo").value = s.memo || "";
+    });
+  }
+  function render() {
+    const st = read();
+    const diff = st.filter((s, i) => s.sel !== recOf(R.questions[i]) || s.memo).map(s => s.id);
+    const lines = [R.header + " / " + R.round + " 回目", "推奨と違う問い: " + (diff.length ? diff.join(", ") : "なし")];
+    st.forEach((s, i) => {
+      const q = R.questions[i];
+      const o = q.options.find(x => x.id === s.sel);
+      const label = s.sel === "x" ? "その他" : o.label;
+      lines.push(q.id + " = " + s.sel + (s.sel === recOf(q) ? " [推奨] " : " ") + label);
+      if (s.memo) lines.push("  メモ: " + s.memo);
+    });
+    $("answer-text").value = lines.join("\n");
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  apply(saved);
+  render();
+  box.addEventListener("change", render);
+  box.addEventListener("input", render);
+
+  $("reset-btn").addEventListener("click", () => { apply(null); render(); $("copy-status").textContent = "推奨案に戻しました。"; });
+  $("copy-btn").addEventListener("click", () => {
+    const out = $("answer-text");
+    const fallback = () => { out.focus(); out.select(); $("copy-status").textContent = "文面を選択しました。⌘C か Ctrl+C でコピーしてください。"; };
+    try {
+      navigator.clipboard.writeText(out.value).then(() => { $("copy-status").textContent = "コピーしました。チャットに貼り付けてください。"; }, fallback);
+    } catch (e) { fallback(); }
+  });
+})();
+</script>

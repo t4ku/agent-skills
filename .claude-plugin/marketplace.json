@@ -10,9 +10,10 @@
       "name": "engineering",
       "source": "./",
       "strict": false,
-      "description": "開発作業そのものを助けるスキル。実装前に隔離されたワークスペース (worktree) を用意する、コードを指すドキュメントに GitHub permalink を貼る、いま話している構造やフローを図で見せる。",
+      "description": "開発作業そのものを助けるスキル。実装前に隔離されたワークスペース (worktree) を用意する、コードを指すドキュメントに GitHub permalink を貼る、いま話している構造やフローを図で見せる、決めてほしい質問を図付きで選んで答えられる HTML にする。",
       "skills": [
         "./skills/add-github-permalinks",
+        "./skills/ask-me-in-html",
         "./skills/show-me",
         "./skills/using-git-worktrees"
       ]
