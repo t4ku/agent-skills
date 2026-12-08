@@ -64,6 +64,19 @@ orca skills get orchestration --full
 - Orchestration は実験的機能と書かれ、実験用パネルが一時的に使えない、とも書かれている。CLI は稼働中のランタイムに話すので、先に `orca status --json` が通ること。
 - `check` の既読 / ack の説明が、ドキュメント本文と 1.4.273 の help で表現が違う。実行時は公式スキルを優先する。
 
+## 追記（2026-12-08、Orca 1.4.296）
+
+| 項目 | URL | この日の状態 |
+|------|-----|----------------|
+| 再起動をまたいだ継続（POSIX ヘッドレスのチャット） | https://github.com/stablyai/orca/pull/56819 | マージ済み（2026-12-04）。v1.4.291 に入った |
+| v1.4.291 リリースノート（Headless chats that outlive restarts） | https://github.com/stablyai/orca/releases/tag/v1.4.291 | 公開 |
+| サイドチャットの引き継ぎ | https://github.com/stablyai/orca/pull/56275 | マージ済み（2026-12-07）。v1.4.295 に入った |
+| v1.4.295 リリースノート（closing or replacing a bot chat hands its running work back to your Home Chat） | https://github.com/stablyai/orca/releases/tag/v1.4.295 | 公開 |
+| CLI でボットのチャットを閉じる・アーカイブする | https://github.com/stablyai/orca/issues/47183 | オープン（未実装） |
+| CLI でチャットを閉じる（UI だけの操作の CLI 対応） | https://github.com/stablyai/orca/issues/37143 | オープン（未実装） |
+
+詳細は [restart-and-side-chats.md](restart-and-side-chats.md)。
+
 ## このメモの範囲外
 
 - ブラウザ自動化、エミュレータ、プラグイン作者向けの詳細（公式の `orca-cli` や各同梱スキルを読む）
