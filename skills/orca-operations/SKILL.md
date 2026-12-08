@@ -1,6 +1,6 @@
 ---
 name: orca-operations
-version: "0.1.0"
+version: "0.2.0"
 description: Orca（stablyai/orca のデスクトップ ADE）を CLI で運用するときの手順と注意点。司令塔ターミナルと毎回の --from、orchestration の完了判定、folder/git の登録、シンボリックリンク、起動フラグ、アカウント分離、秘密の値を出さない検証。公式の orca-cli / orchestration スキルを置き換えず、運用で分かった補足として使う。Use when the user asks to operate Orca, drive orchestration or worktrees, register or move a project, start a coordinator terminal, judge worker completion, or hand work to an Orca bot.
 ---
 
@@ -14,6 +14,7 @@ Orca の **運用ノート**。コマンドフラグはアプリの版で変わ�
 
 - 確認日: 2026-11-25（Asia/Tokyo）
 - 確認したアプリ / CLI: Orca **1.4.273**（`orca --version` と各サブコマンドの `--help`、公式ドキュメント）
+- 追記: 2026-12-08、Orca **1.4.296** で「再起動をまたいだ継続」と「サイドチャットの引き継ぎ」を確認（[references/restart-and-side-chats.md](references/restart-and-side-chats.md)）。ほかの節は 1.4.273 時点のまま。
 - **確認**は help・公式ドキュメント・公開 Issue で裏を取ったこと。**観察**は運用で見たが、この日に再実験していないこと。推測は推測と書く。
 
 ## 1. 先に公式を読む
@@ -124,6 +125,16 @@ Orca bot の作業場所は、最後に登録したリポジトリだけでは�
   - レビュー: `codex exec -s read-only`
   - 実装: `CLAUDE_CONFIG_DIR=<profile-dir> claude -p --allowedTools <必要なツールだけ>`
 - **観察**: フォルダの `mise` や `CLAUDE_CONFIG_DIR` は、そのフォルダで開いたセッションには効いても、Orca bot には効かないことがある。公式 help もボットはオーナーとして動くと書いている。アカウントを分けたい作業は、目的の設定ディレクトリで立ち上げた **hub セッション**経由にし、Orca bot に直接やらせない。
+
+## 7a. 再起動をまたいだ継続とサイドチャットの片付け
+
+詳細は [references/restart-and-side-chats.md](references/restart-and-side-chats.md)。要点だけ:
+
+- **再起動をまたいだ継続（v1.4.291 以上、macOS / Linux）**: ヘッドレスの `orcad` / `orca serve` を再起動しても、ネイティブチャット（`kind: chat`）が生き続ける。デスクトップ版は以前からターミナルデーモン経由でチャットを生かしている（PR #56819）。一回きりの `claude -p` / `codex exec` は Orca のチャットではないので、この継続の対象ではない。
+- デスクトップのホストでは、継続のために起動の形を変える必要は小さい。権限スキップを避ける起動（`claude -p --allowedTools …`、`codex exec -s read-only`）はそのまま。
+- **再起動のあと**: 生きているプロセスを新しく起動し直さない。`orca terminal list` / `orca agent list` でハンドルを取り直し、`agent read` と worktree の `git status` で進み具合を見て、止まっていれば同じ worktree で続きから再開する。
+- **サイドチャットの引き継ぎ（v1.4.295 以上）**: ボットのサイドチャットを閉じる・削除する・置き換えると、動いている Run、未読のワーカーメール、チャットに結びついた自動化が Home Chat に引き継がれ、引き受け通知が 1 通出る（渡すものが無ければ通知は出ない）。
+- **片付け**: `--chat new` は必要なときだけ使い、ふだんは Home Chat に送る。閉じるのは、そのサイドチャットの依頼が終わったあと、利用者が UI で行う（CLI に閉じるコマンドは無い）。削除はしない。閉じたことは `orca bot chats --bot <bot> --all --json` の `closed: true` と、Home Chat の通知 `Side chat "<題名>" closed` で確かめる。
 
 ## 8. 秘密情報（macOS キーチェーンの注意）
 
